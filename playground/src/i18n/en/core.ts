@@ -62,7 +62,7 @@ const core = {
     steps: {
       copy: { title: 'Copy the reference', body: 'Copy it here, or download the file and attach it. The site publishes the same text at ksana.network/llms-contracts.txt.' },
       ask: { title: 'Ask for a contract', body: 'Paste it into the assistant with what you want, such as one of the prompts below. It answers with a whole src/lib.rs.' },
-      compile: { title: 'Compile it here', body: 'Paste the contract into the Code tab of the Counter page, or of the KS-20 token, NFT or AMM page for a token standard, and compile. When the compiler finds errors, “Copy for an AI assistant” on the Code tab sends them back with the source.' },
+      compile: { title: 'Compile it here', body: 'Paste the contract into the Code tab of the Counter page, or of the KS-20 token, KS-721 NFT or AMM page for a token standard, and compile. When the compiler finds errors, “Copy for an AI assistant” on the Code tab sends them back with the source.' },
       deploy: { title: 'Deploy and try it', body: 'Deploy your build and call every method in the Methods tab. Tell the assistant what failed, with the error the receipt shows.' },
     },
     promptsTitle: 'Prompts to start from',
