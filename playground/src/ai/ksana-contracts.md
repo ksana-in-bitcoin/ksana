@@ -53,7 +53,7 @@ settles the blocks; the native token is KSA. The public test network is the sign
 11. Use only the functions, types and constants listed under The contract SDK. Native tests use
     `ksana_contract_sdk::mock`.
 12. Give the whole `src/lib.rs`, ready to paste into the playground's Code tab, and name the page that builds it: Counter
-    for a contract on the plain SDK, or KS-20 token, NFT or AMM for one that uses `ks20`, `ks721` or `standard`.
+    for a contract on the plain SDK, or KS-20 token, KS-721 NFT or AMM for one that uses `ks20`, `ks721` or `standard`.
 13. Where the request leaves a choice open, such as who may call a method, whether an amount may be zero or what happens
     at a limit, make the safer choice and say in a sentence what you chose.
 
@@ -363,15 +363,15 @@ others:
 | Page | Crate | SDK features |
 | --- | --- | --- |
 | Counter, `#/counter/code` | `playground-counter` | none |
-| Asset, `#/token/code` | `mintable-token` | none |
+| Built-in asset, `#/token/code` | `mintable-token` | none |
 | KS-20 token, `#/ks20/code` | `token` | `standards` |
-| NFT, `#/nft/code` | `nft` | `standards` |
+| KS-721 NFT, `#/nft/code` | `nft` | `standards` |
 | AMM, `#/amm/code` | `amm` | `standards` |
 | Lending, `#/lending/code` | `lending` | none |
 | Multisig, `#/multisig/code` | `multisig` | none |
 | Vesting, `#/vesting/code` | `vesting` | none |
 
-A contract that uses `ks20`, `ks721` or `standard` compiles on the KS-20 token, NFT or AMM page, any other on the Counter
+A contract that uses `ks20`, `ks721` or `standard` compiles on the KS-20 token, KS-721 NFT or AMM page, any other on the Counter
 page. A source is at most 128 KiB, a build stops after 120 seconds, and one address gets 6 builds a minute. The module
 must fit in one operation: 65,536 bytes with the rest of it.
 

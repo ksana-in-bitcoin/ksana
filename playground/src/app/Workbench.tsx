@@ -11,7 +11,7 @@ import { typeName, type Abi, type Field, type MethodDef, type Value } from '../a
 import { useConnection } from '../chain/connection';
 import { useWallet } from '../chain/wallet';
 import { CodeView } from '../editor/Editor';
-import { EXAMPLES, exampleAbi, type ExampleDef, type ExampleId } from '../examples';
+import { EXAMPLES, exampleAbi, exampleEntries, isTokenExample, type ExampleDef, type ExampleEntry, type ExampleId } from '../examples';
 import { codeStart, methodLine } from '../examples/outline';
 import { useT } from '../i18n';
 import { initialDrafts } from '../ui/Deploy';
@@ -45,28 +45,54 @@ function signature(m: MethodDef): string {
   return `${m.name}(${m.params.map((p) => `${p.name}: ${typeName(p.type)}`).join(', ')})${m.returns ? ` -> ${typeName(m.returns)}` : ''}`;
 }
 
+/** The token example the Tokens tab opens on: the one picked last */
+const lastTokenStore = createStore<ExampleId>('token');
+
+function pick(id: ExampleId): void {
+  pickedStore.set(id);
+  if (isTokenExample(id)) lastTokenStore.set(id);
+}
+
 export function Workbench() {
   const m = useT().core;
   const picked = useStore(pickedStore);
+  const lastToken = useStore(lastTokenStore);
   const def = EXAMPLES.find((e) => e.id === picked) ?? EXAMPLES[0]!;
+  const entries = exampleEntries();
+  const entryId = (e: ExampleEntry): ExampleId => (e.kind === 'example' ? e.def.id : lastToken);
+  const isOn = (e: ExampleEntry) => (e.kind === 'example' ? e.def.id === def.id : isTokenExample(def.id));
   const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (step === 0) return;
     e.preventDefault();
-    const next = EXAMPLES[(EXAMPLES.indexOf(def) + step + EXAMPLES.length) % EXAMPLES.length]!;
-    pickedStore.set(next.id);
-    e.currentTarget.querySelector<HTMLElement>(`[data-example="${next.id}"]`)?.focus();
+    const at = entries.findIndex(isOn);
+    const next = entryId(entries[(at + step + entries.length) % entries.length]!);
+    pick(next);
+    e.currentTarget.querySelector<HTMLElement>(`[data-example="${isTokenExample(next) ? 'tokens' : next}"]`)?.focus();
   };
   return <section className="bench" aria-label={m.home.benchLabel}>
     <div className="bench-tabs" role="tablist" aria-label={m.nav.examples} onKeyDown={onKey}>
-      {EXAMPLES.map((e) => <button key={e.id} type="button" role="tab" id={`bench-tab-${e.id}`} data-example={e.id} aria-selected={e.id === def.id}
-        aria-controls="bench-panel" tabIndex={e.id === def.id ? 0 : -1} className={`bench-tab${e.id === def.id ? ' is-active' : ''}`}
-        onClick={() => pickedStore.set(e.id)}>
-        {m.examples[e.id].title}
-      </button>)}
+      {entries.map((e) => {
+        const key = e.kind === 'example' ? e.def.id : 'tokens';
+        const on = isOn(e);
+        return <button key={key} type="button" role="tab" id={`bench-tab-${key}`} data-example={key} aria-selected={on}
+          aria-controls="bench-panel" tabIndex={on ? 0 : -1} className={`bench-tab${on ? ' is-active' : ''}`}
+          onClick={() => pick(entryId(e))}>
+          {e.kind === 'example' ? m.examples[e.def.id].title : m.nav.tokens}
+        </button>;
+      })}
     </div>
     <Bench key={def.id} def={def} />
   </section>;
+}
+
+/** Above a token example on the workbench: the three standards to switch between */
+function BenchStandards({ current }: { current: ExampleId }) {
+  const m = useT().core.tokens;
+  return <div className="segmented bench-standards" role="group" aria-label={m.label}>
+    {EXAMPLES.filter((e) => isTokenExample(e.id)).map((e) => <button key={e.id} type="button" className={e.id === current ? 'is-active' : ''}
+      aria-pressed={e.id === current} onClick={() => pick(e.id)}>{m.kinds[e.id as keyof typeof m.kinds].name}</button>)}
+  </div>;
 }
 
 function Bench({ def }: { def: ExampleDef }) {
@@ -109,10 +135,11 @@ function Bench({ def }: { def: ExampleDef }) {
   const lines = useMemo(() => def.source.split('\n').length, [def]);
   const start = useMemo(() => codeStart(def.source), [def]);
 
-  return <div className="bench-body" role="tabpanel" id="bench-panel" aria-labelledby={`bench-tab-${def.id}`}>
+  return <div className="bench-body" role="tabpanel" id="bench-panel" aria-labelledby={`bench-tab-${isTokenExample(def.id) ? 'tokens' : def.id}`}>
     <div className="bench-side">
       <div className="bench-scroll">
         <div className="bench-about">
+          {isTokenExample(def.id) && <BenchStandards current={def.id} />}
           <h2>{m.examples[def.id].title}</h2>
           <p>{m.examples[def.id].summary}</p>
           {def.uses && <p className="field-hint">{m.instance.builds(def.uses.map((u) => m.examples[u].title).join(', '))}</p>}

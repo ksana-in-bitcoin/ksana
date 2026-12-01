@@ -2,6 +2,7 @@
  * The KS-20 token: its supply against the cap and your balance, sending it, allowances with an expiry and taking with one,
  * burning, and the minter's mint and hand-over.
  */
+import { explorerLink } from '../../chain/deployment';
 import { useState } from 'react';
 import { fromHex, toHex } from '@ksana/sdk';
 import type { Value } from '../../abi/types';
@@ -92,7 +93,7 @@ export default function App({ contract, abi }: AppProps) {
         </div>
         {pct !== null && <Meter value={pct / 100} label={m.cap} />}
         <Rows rows={[
-          { label: m.contract, value: <Id value={contract} /> },
+          { label: m.contract, value: <Id value={contract} href={explorerLink('asset', contract)} /> },
           { label: m.decimals, value: <span className="mono">{token.decimals}</span> },
           mintable && { label: m.cap, value: token.cap !== null ? <span className="mono">{fmt(token.cap)}</span> : <span className="muted">{m.noCap}</span> },
           mintable && {

@@ -1,4 +1,5 @@
 /** The NFT collection: its supply and minter, your tokens and what you can do with each, the marketplace, every token, minting and operators. */
+import { explorerLink } from '../../chain/deployment';
 import { useId, useRef, useState } from 'react';
 import { fromHex, toHex } from '@ksana/sdk';
 import { tokenIdText } from '../../abi/text';
@@ -10,7 +11,7 @@ import { useWallet } from '../../chain/wallet';
 import { useLocale, useT } from '../../i18n';
 import { ContractEvents, type ContractEvent } from '../../ui/Events';
 import { ExpiryField, expiryOf, isExpired, useExpiryText, type ExpiryChoice } from '../../ui/expiry';
-import { Banner, Button, Empty, Field, Meter, Rows, Section, Sentence, Stat } from '../../ui/ui';
+import { Banner, Button, Empty, Field, Id, Meter, Rows, Section, Sentence, Stat } from '../../ui/ui';
 import { AccountField, AccountText, accountOf, sameAccount } from '../../ui/values';
 import { HowItWorks } from '../Prose';
 import { callAction, useSend, type AppProps } from '../kit';
@@ -45,6 +46,7 @@ export default function App({ contract, abi }: AppProps) {
         </div>
         {share !== null && <Meter value={share} label={m.mintedOfMax} tone={full ? 'warn' : 'qing'} />}
         <Rows rows={[
+          { label: t.core.instance.label, value: <Id value={contract} href={explorerLink('asset', contract)} /> },
           {
             label: m.minter,
             value: c.minter
