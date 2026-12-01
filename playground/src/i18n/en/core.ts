@@ -14,6 +14,7 @@ const core = {
     settings: 'Settings',
     language: 'Language',
     ai: 'AI assistants',
+    tokens: 'Tokens',
   },
   home: {
     eyebrow: 'Test network · test KSA only',
@@ -134,13 +135,26 @@ const core = {
   },
   examples: {
     counter: { title: 'Counter', summary: 'The smallest contract: one number anyone can increase.' },
-    token: { title: 'Asset', summary: 'A built-in asset wallets list: mint up to a cap, burn, send.' },
+    token: { title: 'Built-in asset', summary: 'A built-in asset wallets list: mint up to a cap, burn, send.' },
     ks20: { title: 'KS-20 token', summary: 'The standard token: send it, approve with an expiry, pay a contract in one step.' },
-    nft: { title: 'NFT', summary: 'Mint collectibles, send them, sell them for a fixed price.' },
+    nft: { title: 'KS-721 NFT', summary: 'Mint collectibles, send them, sell them for a fixed price.' },
     amm: { title: 'AMM', summary: 'Swap two assets and earn fees as a liquidity provider.' },
     lending: { title: 'Lending', summary: 'Supply to earn interest, borrow against collateral.' },
     multisig: { title: 'Multisig', summary: 'A wallet several owners control together.' },
     vesting: { title: 'Vesting', summary: 'Lock an asset that releases over time to a beneficiary.' },
+  },
+  /** The token examples under one heading, one tab per standard */
+  tokens: {
+    title: 'Tokens',
+    label: 'Token standard',
+    intro: 'Three ways to make a token on Ksana. A contract opened by its ID moves to the page of its own standard.',
+    kinds: {
+      token: { name: 'Built-in asset', note: 'Kept by the VM beside KSA, so every wallet lists it and any contract can hold it.' },
+      ks20: { name: 'KS-20', note: 'A fungible token whose contract keeps the balances: approvals with an expiry, paying a contract in one step.' },
+      nft: { name: 'KS-721', note: 'Unique items, each with its own ID and owner, kept by the collection’s contract.' },
+    },
+    explorer: 'Its page in the explorer',
+    fromHere: 'Tokens from this playground',
   },
   tabs: { app: 'App', code: 'Code', methods: 'Methods', activity: 'Activity' },
   instance: {
@@ -162,6 +176,8 @@ const core = {
     needDeploy: 'Deploy this example to start, or open a contract someone else deployed.',
     customAbi: 'This contract was deployed from edited code, so this page may not match it. The Methods tab uses its own ABI.',
     builds: (names: string) => `Builds on: ${names}`,
+    /** A contract opened on another example's page: it moved to its own */
+    moved: (name: string) => `This contract is a ${name}: it opened on that page.`,
   },
   deploy: {
     title: (name: string) => `Deploy a new ${name}`,

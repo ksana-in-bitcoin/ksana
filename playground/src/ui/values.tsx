@@ -1,13 +1,16 @@
 /** Forms and views generated from ABI types, and the inputs shared by the example pages (accounts, assets, amounts, funds). */
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { fromHex, parseAccount, toHex, type BtcNetwork, type Funds } from '@ksana/sdk';
 import { type Draft, accountText, draftOf, emptyDraft, formatValue, serialOf, withVariant } from '../abi/text';
+import { parseAbi } from '../abi/parse';
 import { type Abi, type AbiType, type Value, isEnumValue, typeName } from '../abi/types';
+import { useInstances } from '../app/instances';
 import { useAccount } from '../chain/account';
 import { KSA_HEX, formatUnits, parseUnits, useAssetMeta } from '../chain/assets';
 import { useConnection } from '../chain/connection';
 import { useIsContract } from '../chain/contracts';
 import { explorerLink } from '../chain/deployment';
+import { readMethod } from '../chain/views';
 import { useWallet } from '../chain/wallet';
 import { useT } from '../i18n';
 import { errorText } from './errors';
@@ -44,6 +47,45 @@ function WalletAssets({ onPick, disabled }: { onPick: (hex: string) => void; dis
   </div>;
 }
 
+const ISSUED_ABI = parseAbi(['//! ```abi', '//! view asset() -> AssetId', '//! ```'].join('\n'))!;
+
+/**
+ * Buttons that fill an asset ID field with a token the token pages know on this chain: the asset each built-in asset example
+ * issues, and each KS-20 token's contract ID (a pool's deploy form then offers to take it as a token side)
+ */
+function PlaygroundTokens({ onPick, disabled }: { onPick: (hex: string) => void; disabled: boolean }) {
+  const t = useT().core;
+  const conn = useConnection();
+  const issuers = useInstances(conn, 'token').list.slice(0, 3);
+  const ks20 = useInstances(conn, 'ks20').list.slice(0, 3);
+  const [issued, setIssued] = useState<Record<string, string>>({});
+  const want = issuers.map((i) => i.id).join();
+  useEffect(() => {
+    if (!conn || !want) return;
+    let alive = true;
+    void Promise.all(want.split(',').map(async (id) => {
+      try {
+        const v = await readMethod(conn, id, ISSUED_ABI, 'asset', []);
+        return v instanceof Uint8Array ? [id, toHex(v)] as const : null;
+      } catch {
+        return null;
+      }
+    })).then((found) => {
+      if (alive) setIssued(Object.fromEntries(found.filter((f): f is readonly [string, string] => f !== null)));
+    });
+    return () => { alive = false; };
+  }, [conn, want]);
+  const assets = issuers.map((i) => issued[i.id]).filter((a): a is string => !!a);
+  if (assets.length === 0 && ks20.length === 0) return null;
+  return <div className="method-actions" role="group" aria-label={t.tokens.fromHere}>
+    <span className="field-hint">{t.tokens.fromHere}</span>
+    {assets.map((hex) => <Button key={hex} size="sm" disabled={disabled} onClick={() => onPick(hex)}><AssetName asset={hex} /></Button>)}
+    {ks20.map((i) => <Button key={i.id} size="sm" disabled={disabled} onClick={() => onPick(i.id)}>
+      KS-20 <span className="mono">{i.id.slice(0, 6)}…{i.id.slice(-4)}</span>
+    </Button>)}
+  </div>;
+}
+
 /** An editor for one value of any ABI type (recursive for options, lists, tuples, structs and enums) */
 export function ValueEditor({ abi, type, draft, onChange, label, disabled = false, depth = 0 }: ValueEditorProps) {
   const m = useT().core.form;
@@ -73,6 +115,7 @@ export function ValueEditor({ abi, type, draft, onChange, label, disabled = fals
           {kind === 'asset' && <Button size="sm" disabled={disabled} onClick={() => onChange({ ...draft, text: 'KSA' })}>{m.ksa}</Button>}
         </div>
         {kind === 'asset' && <WalletAssets disabled={disabled} onPick={(hex) => onChange({ ...draft, text: hex })} />}
+        {kind === 'asset' && <PlaygroundTokens disabled={disabled} onPick={(hex) => onChange({ ...draft, text: hex })} />}
       </div>;
     }
     case 'bool':

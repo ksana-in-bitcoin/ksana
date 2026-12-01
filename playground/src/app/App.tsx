@@ -8,7 +8,7 @@ import { KSA_HEX, formatUnits } from '../chain/assets';
 import { connect, useConnection, useConnectionState, useTip } from '../chain/connection';
 import { endpoints } from '../chain/deployment';
 import { useWallet } from '../chain/wallet';
-import { EXAMPLES, exampleAbi, exampleById, type ExampleDef } from '../examples';
+import { EXAMPLES, exampleAbi, exampleById, exampleEntries, isTokenExample, type ExampleDef, type ExampleId } from '../examples';
 import { identify } from '../examples/identify';
 import { LOCALES, setLocale, useLocale, useT } from '../i18n';
 import { ActivityList } from '../ui/Activity';
@@ -17,11 +17,11 @@ import { DeployDialog } from '../ui/Deploy';
 import { MethodsPanel } from '../ui/Methods';
 import { ReviewDialog } from '../ui/Review';
 import { SettingsDialog } from '../ui/Settings';
-import { Toasts } from '../ui/Toasts';
+import { Toasts, toast } from '../ui/Toasts';
 import { Banner, Button, Empty, Field, Modal, Section, Spinner, Tabs, copyText } from '../ui/ui';
 import { ConnectDialog, WalletButton } from '../ui/Wallet';
 import { deployRequestStore } from './deploys';
-import { addInstance, forgetInstance, selectInstance, useInstances, type Instance } from './instances';
+import { addInstance, forgetInstance, instancesOf, selectInstance, useInstances, type Instance } from './instances';
 import { TABS, navigate, shareLink, useRoute, type Tab } from './route';
 import { useStore } from './store';
 import { Workbench } from './Workbench';
@@ -67,9 +67,18 @@ function Header() {
         <span className="brand-name">Ksana <b>{m.brand}</b></span>
       </a>
       <nav className={`nav${menu ? ' is-open' : ''}`} aria-label={m.nav.examples}>
-        {EXAMPLES.map((e) => <a key={e.id} href={`#/${e.id}`} className={route.example === e.id ? 'is-active' : ''} aria-current={route.example === e.id ? 'page' : undefined}>
-          {m.examples[e.id].title}
-        </a>)}
+        {exampleEntries().map((entry) => {
+          if (entry.kind === 'example') {
+            const e = entry.def;
+            return <a key={e.id} href={`#/${e.id}`} className={route.example === e.id ? 'is-active' : ''} aria-current={route.example === e.id ? 'page' : undefined}>
+              {m.examples[e.id].title}
+            </a>;
+          }
+          const here = isTokenExample(route.example);
+          return <a key="tokens" href={`#/${here ? route.example : entry.defs[0]!.id}`} className={here ? 'is-active' : ''} aria-current={here ? 'page' : undefined}>
+            {m.nav.tokens}
+          </a>;
+        })}
         <a href="#/ai" className={`nav-ai${route.example === 'ai' ? ' is-active' : ''}`} aria-current={route.example === 'ai' ? 'page' : undefined}>{m.nav.ai}</a>
       </nav>
       <div className="topbar-tools">
@@ -231,11 +240,26 @@ function ExamplePage({ def, tab, contract: asked }: { def: ExampleDef; tab: Tab;
   // a link naming a contract adds it to the list (once the node's network is known)
   const known = list.map((i) => i.id).join();
   const currentId = current?.id ?? null;
+  // one that is another example's contract (a KS-20 token's ID opened on the built-in asset's page) moves to that example's page
   useEffect(() => {
     if (!asked || !conn) return;
-    if (!known.split(',').includes(asked)) addInstance(conn, def.id, { id: asked, origin: 'opened', at: Date.now() });
-    else if (currentId !== asked) selectInstance(conn, def.id, asked);
-  }, [asked, conn, def.id, known, currentId]);
+    if (known.split(',').includes(asked)) {
+      if (currentId !== asked) selectInstance(conn, def.id, asked);
+      return;
+    }
+    let alive = true;
+    void identify(conn, asked).then((found) => {
+      if (!alive) return;
+      if (found && found !== def.id) {
+        if (!instancesOf(conn, found).some((i) => i.id === asked)) addInstance(conn, found, { id: asked, origin: 'opened', at: Date.now() });
+        toast({ tone: 'info', title: m.instance.moved(m.examples[found].title) });
+        navigate({ example: found, contract: asked }, true);
+      } else {
+        addInstance(conn, def.id, { id: asked, origin: 'opened', at: Date.now() });
+      }
+    });
+    return () => { alive = false; };
+  }, [asked, conn, def.id, known, currentId, m]);
 
   const contract = asked ?? current?.id ?? null;
   const instance = list.find((i) => i.id === contract) ?? null;
@@ -246,6 +270,7 @@ function ExamplePage({ def, tab, contract: asked }: { def: ExampleDef; tab: Tab;
     navigate({ contract: id }, true);
   };
   return <div className="example">
+    {isTokenExample(def.id) && <TokenStandards current={def.id} tab={tab} />}
     <div className="example-head">
       <div>
         <h1>{m.examples[def.id].title}</h1>
@@ -269,7 +294,23 @@ function ExamplePage({ def, tab, contract: asked }: { def: ExampleDef; tab: Tab;
       {tab === 'activity' && <ActivityList />}
     </div>
     {deploying && <DeployDialog def={def} open={deploying} presets={presets} exact={exact} onClose={() => setDeploying(false)} />}
-    <OpenDialog def={def} open={opening} onClose={() => setOpening(false)} />
+    <OpenDialog open={opening} onClose={() => setOpening(false)} />
+  </div>;
+}
+
+/** Tokens: one link per standard above a token example's page, each with what sets it apart */
+function TokenStandards({ current, tab }: { current: ExampleId; tab: Tab }) {
+  const m = useT().core;
+  const kinds = EXAMPLES.filter((e) => isTokenExample(e.id));
+  const note = m.tokens.kinds[current as keyof typeof m.tokens.kinds];
+  return <div className="token-standards">
+    <p className="token-standards-title">{m.tokens.title}</p>
+    <p className="field-hint token-standards-note">{m.tokens.intro}</p>
+    <nav className="segmented token-standards-nav" aria-label={m.tokens.label}>
+      {kinds.map((e) => <a key={e.id} href={`#/${e.id}${tab === 'app' ? '' : `/${tab}`}`} className={e.id === current ? 'is-active' : ''}
+        aria-current={e.id === current ? 'page' : undefined}>{m.tokens.kinds[e.id as keyof typeof m.tokens.kinds].name}</a>)}
+    </nav>
+    {note && <p className="token-standards-note">{note.note}</p>}
   </div>;
 }
 
@@ -324,16 +365,14 @@ function InstanceBar({ def, list, contract, onChoose, onDeploy, onOpen }: {
   </div>;
 }
 
-function OpenDialog({ def, open, onClose }: { def: ExampleDef; open: boolean; onClose: () => void }) {
+function OpenDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const m = useT().core.instance;
   const conn = useConnection();
   const [id, setId] = useState('');
   const valid = /^[0-9a-f]{64}$/.test(id.trim().toLowerCase());
   return <Modal open={open} title={m.openTitle} onClose={onClose}
     footer={<Button variant="primary" disabled={!valid || !conn} onClick={() => {
-      const c = id.trim().toLowerCase();
-      if (conn) addInstance(conn, def.id, { id: c, origin: 'opened', at: Date.now() });
-      navigate({ contract: c, tab: 'app' }, true);
+      navigate({ contract: id.trim().toLowerCase(), tab: 'app' }, true);
       setId('');
       onClose();
     }}>{m.openButton}</Button>}>

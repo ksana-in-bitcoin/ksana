@@ -122,7 +122,7 @@ export function resolveUrl(url: string): string {
 }
 
 /** A link into the block explorer (the web page's hash routes), or null without an explorer */
-export function explorerLink(kind: 'op' | 'contract' | 'account' | 'block', id: string): string | null {
+export function explorerLink(kind: 'op' | 'contract' | 'account' | 'block' | 'asset', id: string): string | null {
   const base = endpoints().explorer;
   if (!base) return null;
   try {

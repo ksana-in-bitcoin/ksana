@@ -14,6 +14,7 @@ const core: Messages['core'] = {
     settings: '设置',
     language: '语言',
     ai: 'AI 助手',
+    tokens: '代币',
   },
   home: {
     eyebrow: '测试网 · 只用测试 KSA',
@@ -134,13 +135,25 @@ const core: Messages['core'] = {
   },
   examples: {
     counter: { title: '计数器', summary: '最小的合约：一个任何人都能加一的数。' },
-    token: { title: '资产', summary: '钱包能识别的内置资产：可增发（有上限）、可销毁、可转账。' },
+    token: { title: '内置资产', summary: '钱包能识别的内置资产：可增发（有上限）、可销毁、可转账。' },
     ks20: { title: 'KS-20 代币', summary: '标准代币：转账、带有效期的授权、一步付给合约。' },
-    nft: { title: 'NFT', summary: '铸造藏品、转赠，并按固定价格出售。' },
+    nft: { title: 'KS-721 NFT', summary: '铸造藏品、转赠，并按固定价格出售。' },
     amm: { title: 'AMM', summary: '兑换两种资产，做流动性提供者赚手续费。' },
     lending: { title: '借贷', summary: '存款生息，抵押借款。' },
     multisig: { title: '多签钱包', summary: '由多位所有者共同控制的钱包。' },
     vesting: { title: '锁仓释放', summary: '锁定资产，随时间逐步释放给受益人。' },
+  },
+  tokens: {
+    title: '代币',
+    label: '代币标准',
+    intro: '在 Ksana 上发代币有三种方式。按 ID 打开的合约如果属于另一种标准，会自动转到对应的页面。',
+    kinds: {
+      token: { name: '内置资产', note: '和 KSA 一样由 VM 记账，所有钱包都能直接显示，任何合约都能持有。' },
+      ks20: { name: 'KS-20', note: '同质化代币，余额记在合约里；支持带有效期的授权，以及一步付款给合约。' },
+      nft: { name: 'KS-721', note: '独一无二的藏品，每件有自己的编号和所有者，记在合集合约里。' },
+    },
+    explorer: '在区块浏览器中查看',
+    fromHere: '在本 Playground 部署的代币',
   },
   tabs: { app: '应用', code: '代码', methods: '方法', activity: '记录' },
   instance: {
@@ -162,6 +175,7 @@ const core: Messages['core'] = {
     needDeploy: '部署这个示例开始体验，或者打开别人部署的合约。',
     customAbi: '这个合约是用修改过的代码部署的，本页可能与它不匹配。“方法”页使用它自己的 ABI。',
     builds: (names) => `依赖：${names}`,
+    moved: (name) => `这个合约是${name}，已转到对应的页面。`,
   },
   deploy: {
     title: (name) => `部署新的${name}`,

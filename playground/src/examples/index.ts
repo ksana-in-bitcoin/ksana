@@ -117,6 +117,25 @@ export const EXAMPLES: readonly ExampleDef[] = [
   { id: 'vesting', crate: 'vesting', source: vestingSource, wasmUrl: vestingWasm, build: known.vesting ?? null, App: VestingApp, uses: ['token'] },
 ];
 
+/** The examples that make a token, one per standard, shown together under Tokens: a built-in asset, a KS-20 token, a KS-721 collection */
+export const TOKEN_EXAMPLES: readonly ExampleId[] = ['token', 'ks20', 'nft'];
+
+export function isTokenExample(id: string | null): boolean {
+  return (TOKEN_EXAMPLES as readonly string[]).includes(id ?? '');
+}
+
+/** The top bar's and the workbench's entries: each example, the token ones as one entry where the first of them stands */
+export type ExampleEntry = { kind: 'example'; def: ExampleDef } | { kind: 'tokens'; defs: ExampleDef[] };
+
+export function exampleEntries(): ExampleEntry[] {
+  const out: ExampleEntry[] = [];
+  for (const def of EXAMPLES) {
+    if (!isTokenExample(def.id)) out.push({ kind: 'example', def });
+    else if (!out.some((e) => e.kind === 'tokens')) out.push({ kind: 'tokens', defs: EXAMPLES.filter((d) => isTokenExample(d.id)) });
+  }
+  return out;
+}
+
 export function exampleById(id: string | null): ExampleDef | null {
   return EXAMPLES.find((e) => e.id === id) ?? null;
 }

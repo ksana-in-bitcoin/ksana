@@ -7,6 +7,7 @@ import { useView } from '../../chain/views';
 import { useWallet } from '../../chain/wallet';
 import { requestDeploy } from '../../app/deploys';
 import { navigate } from '../../app/route';
+import { explorerLink } from '../../chain/deployment';
 import { useT } from '../../i18n';
 import { ContractEvents } from '../../ui/Events';
 import { Banner, Button, Id, Meter, Rows, Section, Stat } from '../../ui/ui';
@@ -61,7 +62,7 @@ export default function App({ contract, abi }: AppProps) {
         </div>
         {d.cap !== null && <Meter value={pct! / 100} label={m.cap} />}
         <Rows rows={[
-          { label: m.asset, value: <Id value={toHex(d.asset)} /> },
+          { label: m.asset, value: <Id value={toHex(d.asset)} href={explorerLink('asset', toHex(d.asset))} /> },
           { label: m.symbol, value: <span className="mono">{d.symbol}</span> },
           { label: m.decimals, value: <span className="mono">{decimals}</span> },
           { label: m.cap, value: d.cap !== null ? <span className="mono">{fmt(d.cap)}</span> : <span className="muted">{m.noCap}</span> },
