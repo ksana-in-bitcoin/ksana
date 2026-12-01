@@ -50,14 +50,13 @@ function WalletAssets({ onPick, disabled }: { onPick: (hex: string) => void; dis
 const ISSUED_ABI = parseAbi(['//! ```abi', '//! view asset() -> AssetId', '//! ```'].join('\n'))!;
 
 /**
- * Buttons that fill an asset ID field with a token the token pages know on this chain: the asset each built-in asset example
- * issues, and each KS-20 token's contract ID (a pool's deploy form then offers to take it as a token side)
+ * Buttons that fill an asset ID field with an asset the built-in asset page knows on this chain, the one each of its contracts
+ * issues (a KS-20 token's contract ID is no asset ID: only a pool takes one, and its form offers that itself)
  */
 function PlaygroundTokens({ onPick, disabled }: { onPick: (hex: string) => void; disabled: boolean }) {
   const t = useT().core;
   const conn = useConnection();
   const issuers = useInstances(conn, 'token').list.slice(0, 3);
-  const ks20 = useInstances(conn, 'ks20').list.slice(0, 3);
   const [issued, setIssued] = useState<Record<string, string>>({});
   const want = issuers.map((i) => i.id).join();
   useEffect(() => {
@@ -76,13 +75,10 @@ function PlaygroundTokens({ onPick, disabled }: { onPick: (hex: string) => void;
     return () => { alive = false; };
   }, [conn, want]);
   const assets = issuers.map((i) => issued[i.id]).filter((a): a is string => !!a);
-  if (assets.length === 0 && ks20.length === 0) return null;
+  if (assets.length === 0) return null;
   return <div className="method-actions" role="group" aria-label={t.tokens.fromHere}>
     <span className="field-hint">{t.tokens.fromHere}</span>
     {assets.map((hex) => <Button key={hex} size="sm" disabled={disabled} onClick={() => onPick(hex)}><AssetName asset={hex} /></Button>)}
-    {ks20.map((i) => <Button key={i.id} size="sm" disabled={disabled} onClick={() => onPick(i.id)}>
-      KS-20 <span className="mono">{i.id.slice(0, 6)}…{i.id.slice(-4)}</span>
-    </Button>)}
   </div>;
 }
 

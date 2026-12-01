@@ -153,7 +153,7 @@ const core: Messages['core'] = {
       nft: { name: 'KS-721', note: '独一无二的藏品，每件有自己的编号和所有者，记在合集合约里。' },
     },
     explorer: '在区块浏览器中查看',
-    fromHere: '在本 Playground 部署的代币',
+    fromHere: '在本 Playground 发行的资产',
   },
   tabs: { app: '应用', code: '代码', methods: '方法', activity: '记录' },
   instance: {

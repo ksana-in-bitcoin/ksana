@@ -154,7 +154,7 @@ const core = {
       nft: { name: 'KS-721', note: 'Unique items, each with its own ID and owner, kept by the collection’s contract.' },
     },
     explorer: 'Its page in the explorer',
-    fromHere: 'Tokens from this playground',
+    fromHere: 'Assets issued in this playground',
   },
   tabs: { app: 'App', code: 'Code', methods: 'Methods', activity: 'Activity' },
   instance: {
