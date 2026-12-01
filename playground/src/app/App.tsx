@@ -247,13 +247,22 @@ function ExamplePage({ def, tab, contract: asked }: { def: ExampleDef; tab: Tab;
       if (currentId !== asked) selectInstance(conn, def.id, asked);
       return;
     }
+    const move = (to: ExampleId) => {
+      toast({ tone: 'info', title: m.instance.moved(m.examples[to].title) });
+      navigate({ example: to, contract: asked }, true);
+    };
+    // Kept on another page already (with the ABI of the source it was deployed from, if edited): that page
+    const keeper = EXAMPLES.find((e) => instancesOf(conn, e.id).some((i) => i.id === asked));
+    if (keeper) {
+      move(keeper.id);
+      return;
+    }
     let alive = true;
-    void identify(conn, asked).then((found) => {
+    void identify(conn, asked, def.id).then((found) => {
       if (!alive) return;
       if (found && found !== def.id) {
-        if (!instancesOf(conn, found).some((i) => i.id === asked)) addInstance(conn, found, { id: asked, origin: 'opened', at: Date.now() });
-        toast({ tone: 'info', title: m.instance.moved(m.examples[found].title) });
-        navigate({ example: found, contract: asked }, true);
+        addInstance(conn, found, { id: asked, origin: 'opened', at: Date.now() });
+        move(found);
       } else {
         addInstance(conn, def.id, { id: asked, origin: 'opened', at: Date.now() });
       }
